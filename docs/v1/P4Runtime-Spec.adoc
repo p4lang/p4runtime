@@ -1564,20 +1564,19 @@ Profiles, this value must be unset.
   It is the requirements counterpart of the per-group options in
   `ActionProfileActionSet` (see <<#sec-action-profile-group-programming>>).
   Each entry contains:
-    ** `action_selection_mode`: `HASH` or `RANDOM`. The default,
-      `ANY_SELECTION_MODE`, accepts any mode.
+    ** `action_selection_mode`: `HASH` or `RANDOM`. Required.
     ** `size_semantics`: `sum_of_weights` or `sum_of_members`, with the same
-      meaning as `selector_size_semantics` above. If unset, any size semantics
-      is accepted. `max_member_weight` applies only when this is
-      `sum_of_members`.
+      meaning as `selector_size_semantics` above. Required.
+      `max_member_weight` applies only when this is `sum_of_members`.
     ** `member_usage_multiplier`: resources used per member (`sum_of_members`)
       or per unit of weight (`sum_of_weights`), counted against `size`. For
       example, a target that replicates each member 4 times uses 4. 0 is
       treated as 1.
 
-The target must support all listed modes, though each group uses only one. An
-empty list adds no requirements. The list must be empty for Action Profiles
-(i.e. when `with_selector` is false).
+The target must support all listed modes, though each group uses only one. No
+target can satisfy an entry with `action_selection_mode` or `size_semantics`
+unset. An empty list adds no requirements. The list must be empty for Action
+Profiles (i.e. when `with_selector` is false).
 
 P4 programs set this field with one `@group_mode_resource_guarantee` annotation
 per mode on an action selector. The annotation keys are `action_selection_mode`,

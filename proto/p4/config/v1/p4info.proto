@@ -350,19 +350,20 @@ message ActionProfile {
   // that mode uses. Set via the `@group_mode_resource_guarantee` annotation.
   // Added in v1.7.0.
   message GroupModeResourceGuarantee {
-    // Same values as p4.v1.ActionProfileActionSet.ActionSelectionMode.
+    // HASH and RANDOM match p4.v1.ActionProfileActionSet.ActionSelectionMode.
     enum ActionSelectionMode {
-      // Any mode is acceptable.
-      ANY_SELECTION_MODE = 0;
+      // Invalid. No target can satisfy an unspecified mode.
+      UNSPECIFIED_SELECTION_MODE = 0;
       // Hash-based selection.
       HASH = 1;
       // Weighted random selection.
       RANDOM = 2;
     }
+    // Required.
     ActionSelectionMode action_selection_mode = 1;
 
     // How groups in this mode count against `size` and `max_group_size`.
-    // Unset means any size semantics is acceptable.
+    // Required: no target can satisfy an unset value.
     oneof size_semantics {
       SumOfWeights sum_of_weights = 2;
       // `max_member_weight` applies only here, i.e. when size_semantics is
