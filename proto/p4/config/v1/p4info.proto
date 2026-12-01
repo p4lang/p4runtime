@@ -345,6 +345,42 @@ message ActionProfile {
   // must be absent. Unset (false) in action profiles without selectors.
   // Added in v1.5.0.
   bool weights_disallowed = 8;
+
+  // A group mode that the target must support, and the resources each group in
+  // that mode uses. Set via the `@group_mode_resource_guarantee` annotation.
+  // Added in v1.7.0.
+  message GroupModeResourceGuarantee {
+    // HASH and RANDOM match p4.v1.ActionProfileActionSet.ActionSelectionMode.
+    enum ActionSelectionMode {
+      // Invalid. No target can satisfy an unspecified mode.
+      UNSPECIFIED_SELECTION_MODE = 0;
+      // Hash-based selection.
+      HASH = 1;
+      // Weighted random selection.
+      RANDOM = 2;
+    }
+    // Required.
+    ActionSelectionMode action_selection_mode = 1;
+
+    // How groups in this mode count against `size` and `max_group_size`.
+    // Required: no target can satisfy an unset value.
+    oneof size_semantics {
+      SumOfWeights sum_of_weights = 2;
+      // `max_member_weight` applies only here, i.e. when size_semantics is
+      // `sum_of_members`.
+      SumOfMembers sum_of_members = 3;
+    }
+
+    // Resources used per member (`sum_of_members`) or per unit of weight
+    // (`sum_of_weights`), counted against `size`. 0 is treated as 1.
+    int32 member_usage_multiplier = 4;
+  }
+
+  // Group modes the target must support. The target must support all listed
+  // modes, though each group uses only one. Must be empty if `with_selector`
+  // is false.
+  // Added in v1.7.0.
+  repeated GroupModeResourceGuarantee supported_group_modes = 9;
 }
 
 message CounterSpec {
