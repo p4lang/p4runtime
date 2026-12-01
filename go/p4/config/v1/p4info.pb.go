@@ -282,14 +282,13 @@ func (ActionRef_Scope) EnumDescriptor() ([]byte, []int) {
 	return file_p4_config_v1_p4info_proto_rawDescGZIP(), []int{11, 0}
 }
 
-// Values intentionally match p4.v1.ActionProfileActionSet.ActionSelectionMode.
+// Same values as p4.v1.ActionProfileActionSet.ActionSelectionMode.
 type ActionProfile_GroupModeResourceGuarantee_ActionSelectionMode int32
 
 const (
-	// Any selection mode supported by the target is acceptable.
+	// Any mode is acceptable.
 	ActionProfile_GroupModeResourceGuarantee_ANY_SELECTION_MODE ActionProfile_GroupModeResourceGuarantee_ActionSelectionMode = 0
-	// Hash-based selection using the action selector's algorithm (or a
-	// target-defined algorithm if none is specified).
+	// Hash-based selection.
 	ActionProfile_GroupModeResourceGuarantee_HASH ActionProfile_GroupModeResourceGuarantee_ActionSelectionMode = 1
 	// Weighted random selection.
 	ActionProfile_GroupModeResourceGuarantee_RANDOM ActionProfile_GroupModeResourceGuarantee_ActionSelectionMode = 2
@@ -1746,12 +1745,9 @@ type ActionProfile struct {
 	// must be absent. Unset (false) in action profiles without selectors.
 	// Added in v1.5.0.
 	WeightsDisallowed bool `protobuf:"varint,8,opt,name=weights_disallowed,json=weightsDisallowed,proto3" json:"weights_disallowed,omitempty"`
-	// Group selection modes and size semantics that the target MUST support for
-	// groups in this action profile. Entries are conjunctive: the target must
-	// support every listed combination, although any individual group uses only
-	// one of them. An empty list imposes no requirement beyond
-	// `selector_size_semantics`. Only meaningful when `with_selector` is true;
-	// MUST be empty otherwise.
+	// Group modes the target must support. The target must support all listed
+	// modes, though each group uses only one. Must be empty if `with_selector`
+	// is false.
 	// Added in v1.7.0.
 	SupportedGroupModes []*ActionProfile_GroupModeResourceGuarantee `protobuf:"bytes,9,rep,name=supported_group_modes,json=supportedGroupModes,proto3" json:"supported_group_modes,omitempty"`
 }
@@ -2767,11 +2763,8 @@ func (x *ActionProfile_SumOfMembers) GetMaxMemberWeight() int32 {
 	return 0
 }
 
-// Describes one (action selection mode, size semantics) combination that the
-// target MUST support for groups programmed in this action selector, along
-// with the resources such groups consume. Mirrors the per-group options in
-// p4.v1.ActionProfileActionSet (added in v1.5.0). Typically derived from a
-// `@group_mode_resource_guarantee` annotation on the action selector.
+// A group mode that the target must support, and the resources each group in
+// that mode uses. Set via the `@group_mode_resource_guarantee` annotation.
 // Added in v1.7.0.
 type ActionProfile_GroupModeResourceGuarantee struct {
 	state         protoimpl.MessageState
@@ -2779,16 +2772,15 @@ type ActionProfile_GroupModeResourceGuarantee struct {
 	unknownFields protoimpl.UnknownFields
 
 	ActionSelectionMode ActionProfile_GroupModeResourceGuarantee_ActionSelectionMode `protobuf:"varint,1,opt,name=action_selection_mode,json=actionSelectionMode,proto3,enum=p4.config.v1.ActionProfile_GroupModeResourceGuarantee_ActionSelectionMode" json:"action_selection_mode,omitempty"`
-	// How groups using this mode count against `size` and `max_group_size`.
-	// Unset means any size semantics supported by the target is acceptable.
+	// How groups in this mode count against `size` and `max_group_size`.
+	// Unset means any size semantics is acceptable.
 	//
 	// Types that are assignable to SizeSemantics:
 	//	*ActionProfile_GroupModeResourceGuarantee_SumOfWeights
 	//	*ActionProfile_GroupModeResourceGuarantee_SumOfMembers
 	SizeSemantics isActionProfile_GroupModeResourceGuarantee_SizeSemantics `protobuf_oneof:"size_semantics"`
-	// Resource units consumed per member (for `sum_of_members`) or per unit of
-	// weight (for `sum_of_weights`), counted against the action selector's
-	// `size`. A value of 0 is treated as 1.
+	// Resources used per member (`sum_of_members`) or per unit of weight
+	// (`sum_of_weights`), counted against `size`. 0 is treated as 1.
 	MemberUsageMultiplier int32 `protobuf:"varint,4,opt,name=member_usage_multiplier,json=memberUsageMultiplier,proto3" json:"member_usage_multiplier,omitempty"`
 }
 
@@ -2868,6 +2860,8 @@ type ActionProfile_GroupModeResourceGuarantee_SumOfWeights struct {
 }
 
 type ActionProfile_GroupModeResourceGuarantee_SumOfMembers struct {
+	// `max_member_weight` applies only here, i.e. when size_semantics is
+	// `sum_of_members`.
 	SumOfMembers *ActionProfile_SumOfMembers `protobuf:"bytes,3,opt,name=sum_of_members,json=sumOfMembers,proto3,oneof"`
 }
 
