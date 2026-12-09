@@ -330,7 +330,8 @@ message ActionProfile {
     int32 max_member_weight = 1;
   }
 
-  // specifies the semantics of `size` and `max_group_size` above.
+  // Specifies the default semantics of `size` and `max_group_size` used by
+  // groups in this action profile.
   oneof selector_size_semantics {
     // group size is the sum of the group's weights.
     // Added in v1.4.0.
@@ -346,11 +347,21 @@ message ActionProfile {
   // Added in v1.5.0.
   bool weights_disallowed = 8;
 
-  // A group mode that the target must support, and the resources each group in
-  // that mode uses. Set via the `@group_mode_resource_guarantee` annotation.
+  // A group mode that the target must support, and how each group using that
+  // mode may consume resources in the worst case. Set via the
+  // `@group_mode_resource_guarantee` annotation on `action_selector`:
+  //
+  //   @group_mode_resource_guarantee(
+  //     action_selection_mode = <HASH | RANDOM>,
+  //     size_semantics = <sum_of_members | sum_of_weights>,
+  //     max_member_weight = <integer>,      // Only with sum_of_members.
+  //     member_usage_multiplier = <integer>)
+  //
   // Added in v1.7.0.
   message GroupModeResourceGuarantee {
-    // HASH and RANDOM match p4.v1.ActionProfileActionSet.ActionSelectionMode.
+    // Corresponds to supporting the
+    // `p4.v1.ActionProfileActionSet.ActionSelectionMode` values of the same
+    // name.
     enum ActionSelectionMode {
       // Invalid. No target can satisfy an unspecified mode.
       UNSPECIFIED_SELECTION_MODE = 0;
@@ -359,20 +370,30 @@ message ActionProfile {
       // Weighted random selection.
       RANDOM = 2;
     }
-    // Required.
+    // Specified through the `action_selection_mode` field in the
+    // `@group_mode_resource_guarantee` annotation. Required.
     ActionSelectionMode action_selection_mode = 1;
 
     // How groups in this mode count against `size` and `max_group_size`.
-    // Required: no target can satisfy an unset value.
+    // Corresponds to supporting the
+    // `p4.v1.ActionProfileActionSet.SizeSemantics` values of the same name.
+    // Specified through the `size_semantics` field in the
+    // `@group_mode_resource_guarantee` annotation. Required: no target can
+    // satisfy an unset value.
     oneof size_semantics {
       SumOfWeights sum_of_weights = 2;
-      // `max_member_weight` applies only here, i.e. when size_semantics is
-      // `sum_of_members`.
+      // Allows a `max_member_weight` field to be specified in the
+      // `@group_mode_resource_guarantee` annotation. The target must support
+      // member weights up to this value. If unset (i.e. 0), there is no
+      // requirement on member weight.
       SumOfMembers sum_of_members = 3;
     }
 
-    // Resources used per member (`sum_of_members`) or per unit of weight
-    // (`sum_of_weights`), counted against `size`. 0 is treated as 1.
+    // Maximum resources that the target may use per member (`sum_of_members`)
+    // or per unit of weight (`sum_of_weights`), counted against `size`.
+    // Specified through the `member_usage_multiplier` field in the
+    // `@group_mode_resource_guarantee` annotation. Default (i.e. 0) is treated
+    // as 1.
     int32 member_usage_multiplier = 4;
   }
 

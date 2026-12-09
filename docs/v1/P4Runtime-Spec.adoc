@@ -1560,29 +1560,38 @@ Profiles, this value must be unset.
   be unset (i.e. false).
 
 * `supported_group_modes`, a list of group modes that the target must support
-  for this Action Selector, and the resources each group in that mode uses.
-  It is the requirements counterpart of the per-group options in
-  `ActionProfileActionSet` (see <<#sec-action-profile-group-programming>>).
-  Each entry contains:
-    ** `action_selection_mode`: `HASH` or `RANDOM`. Required.
+  for this Action Selector, and how each group using that mode may consume
+  resources in the worst case. It corresponds to the per-group options in
+  `ActionProfileActionSet` (see <<#sec-action-profile-group-programming>>) that
+  must be supported by this Action Selector. Each entry contains:
+    ** `action_selection_mode`: `HASH` or `RANDOM` (see
+      <<#sec-action-profile-group-programming>> for more information).
+      Required.
     ** `size_semantics`: `sum_of_weights` or `sum_of_members`, with the same
       meaning as `selector_size_semantics` above. Required.
-      `max_member_weight` applies only when this is `sum_of_members`.
-    ** `member_usage_multiplier`: resources used per member (`sum_of_members`)
-      or per unit of weight (`sum_of_weights`), counted against `size`. For
-      example, a target that replicates each member 4 times uses 4. 0 is
-      treated as 1.
+    ** `max_member_weight` (inside `sum_of_members`): only allowed (and
+      relevant) if `sum_of_members` is used above. The target must support
+      member weights up to this value. If unset (i.e. 0), there is no
+      requirement on member weight.
+    ** `member_usage_multiplier`: maximum resources that the target may use per
+      member (`sum_of_members`) or per unit of weight (`sum_of_weights`),
+      counted against `size`. For example, a controller that considers it worth
+      10 resources per member to support a `sum_of_members` mode may assign 10,
+      allowing any target using at most 10 resources per member to accept the
+      P4Info. Must be at least 1, or unset (i.e. 0), which is treated as 1.
 
 The target must support all listed modes, though each group uses only one. No
 target can satisfy an entry with `action_selection_mode` or `size_semantics`
 unset. An empty list adds no requirements. The list must be empty for Action
 Profiles (i.e. when `with_selector` is false).
 
-P4 programs set this field with one `@group_mode_resource_guarantee` annotation
-per mode on an action selector. The annotation keys are `action_selection_mode`,
-`size_semantics`, `max_member_weight` (only with `sum_of_members`), and
-`member_usage_multiplier`. For example, this selector requires both
-4x-replicated hash groups and weighted random groups:
+PSA programs may set this field with one `@group_mode_resource_guarantee`
+annotation per mode on an action selector. The annotation keys are
+`action_selection_mode`, `size_semantics`, `max_member_weight` (only with
+`sum_of_members`), and `member_usage_multiplier`. For example, action selectors
+with the following annotations must support both standard hash groups that use
+at most 4 resources per member (with a max member weight of 4095) and weighted
+packet spraying groups:
 
 [source,p4]
 ----
@@ -1596,7 +1605,7 @@ per mode on an action selector. The annotation keys are `action_selection_mode`,
 action_selector(HashAlgorithm.identity, 1024, 16) wcmp_group_selector;
 ----
 
-This produces the following P4Info:
+This produces the following P4Info fragment:
 
 [source,protobuf]
 ----

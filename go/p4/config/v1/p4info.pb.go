@@ -282,7 +282,9 @@ func (ActionRef_Scope) EnumDescriptor() ([]byte, []int) {
 	return file_p4_config_v1_p4info_proto_rawDescGZIP(), []int{11, 0}
 }
 
-// HASH and RANDOM match p4.v1.ActionProfileActionSet.ActionSelectionMode.
+// Corresponds to supporting the
+// `p4.v1.ActionProfileActionSet.ActionSelectionMode` values of the same
+// name.
 type ActionProfile_GroupModeResourceGuarantee_ActionSelectionMode int32
 
 const (
@@ -1734,7 +1736,8 @@ type ActionProfile struct {
 	// 0 if the action profile does not have a selector. Otherwise, semantics as
 	// specified by `selector_size_semantics` below.
 	MaxGroupSize int32 `protobuf:"varint,5,opt,name=max_group_size,json=maxGroupSize,proto3" json:"max_group_size,omitempty"`
-	// specifies the semantics of `size` and `max_group_size` above.
+	// Specifies the default semantics of `size` and `max_group_size` used by
+	// groups in this action profile.
 	//
 	// Types that are assignable to SelectorSizeSemantics:
 	//	*ActionProfile_SumOfWeights_
@@ -2763,25 +2766,41 @@ func (x *ActionProfile_SumOfMembers) GetMaxMemberWeight() int32 {
 	return 0
 }
 
-// A group mode that the target must support, and the resources each group in
-// that mode uses. Set via the `@group_mode_resource_guarantee` annotation.
+// A group mode that the target must support, and how each group using that
+// mode may consume resources in the worst case. Set via the
+// `@group_mode_resource_guarantee` annotation on `action_selector`:
+//
+//	@group_mode_resource_guarantee(
+//	  action_selection_mode = <HASH | RANDOM>,
+//	  size_semantics = <sum_of_members | sum_of_weights>,
+//	  max_member_weight = <integer>,      // Only with sum_of_members.
+//	  member_usage_multiplier = <integer>)
+//
 // Added in v1.7.0.
 type ActionProfile_GroupModeResourceGuarantee struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// Required.
+	// Specified through the `action_selection_mode` field in the
+	// `@group_mode_resource_guarantee` annotation. Required.
 	ActionSelectionMode ActionProfile_GroupModeResourceGuarantee_ActionSelectionMode `protobuf:"varint,1,opt,name=action_selection_mode,json=actionSelectionMode,proto3,enum=p4.config.v1.ActionProfile_GroupModeResourceGuarantee_ActionSelectionMode" json:"action_selection_mode,omitempty"`
 	// How groups in this mode count against `size` and `max_group_size`.
-	// Required: no target can satisfy an unset value.
+	// Corresponds to supporting the
+	// `p4.v1.ActionProfileActionSet.SizeSemantics` values of the same name.
+	// Specified through the `size_semantics` field in the
+	// `@group_mode_resource_guarantee` annotation. Required: no target can
+	// satisfy an unset value.
 	//
 	// Types that are assignable to SizeSemantics:
 	//	*ActionProfile_GroupModeResourceGuarantee_SumOfWeights
 	//	*ActionProfile_GroupModeResourceGuarantee_SumOfMembers
 	SizeSemantics isActionProfile_GroupModeResourceGuarantee_SizeSemantics `protobuf_oneof:"size_semantics"`
-	// Resources used per member (`sum_of_members`) or per unit of weight
-	// (`sum_of_weights`), counted against `size`. 0 is treated as 1.
+	// Maximum resources that the target may use per member (`sum_of_members`)
+	// or per unit of weight (`sum_of_weights`), counted against `size`.
+	// Specified through the `member_usage_multiplier` field in the
+	// `@group_mode_resource_guarantee` annotation. Default (i.e. 0) is treated
+	// as 1.
 	MemberUsageMultiplier int32 `protobuf:"varint,4,opt,name=member_usage_multiplier,json=memberUsageMultiplier,proto3" json:"member_usage_multiplier,omitempty"`
 }
 
@@ -2861,8 +2880,10 @@ type ActionProfile_GroupModeResourceGuarantee_SumOfWeights struct {
 }
 
 type ActionProfile_GroupModeResourceGuarantee_SumOfMembers struct {
-	// `max_member_weight` applies only here, i.e. when size_semantics is
-	// `sum_of_members`.
+	// Allows a `max_member_weight` field to be specified in the
+	// `@group_mode_resource_guarantee` annotation. The target must support
+	// member weights up to this value. If unset (i.e. 0), there is no
+	// requirement on member weight.
 	SumOfMembers *ActionProfile_SumOfMembers `protobuf:"bytes,3,opt,name=sum_of_members,json=sumOfMembers,proto3,oneof"`
 }
 
