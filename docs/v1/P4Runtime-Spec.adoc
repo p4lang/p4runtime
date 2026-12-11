@@ -1559,6 +1559,70 @@ Profiles, this value must be unset.
   in P4 programs to set this value to true. In Action Profiles, this value must
   be unset (i.e. false).
 
+* `supported_group_modes`, a list of group modes that the target must support
+  for this Action Selector, and the maximum resources that the target may use
+  for each group in that mode. It corresponds to the per-group options in
+  `ActionProfileActionSet` (see <<#sec-action-profile-group-programming>>) that
+  must be supported by this Action Selector. Each entry contains:
+    ** `action_selection_mode`: `HASH` or `RANDOM` (see
+      <<#sec-action-profile-group-programming>> for more information).
+      Required.
+    ** `size_semantics`: `sum_of_weights` or `sum_of_members`, with the same
+      meaning as `selector_size_semantics` above. Required.
+    ** `member_usage_multiplier`: maximum resources that the target may use per
+      member (`sum_of_members`) or per unit of weight (`sum_of_weights`),
+      counted against `size`. For example, a controller that considers it worth
+      10 resources per member to support a `sum_of_members` mode may assign 10,
+      allowing any target using at most 10 resources per member to accept the
+      P4Info. Must be at least 1, or unset (i.e. 0), which is treated as 1.
+
+The target must be able to support, within the same action selector, a mix of
+some groups with each mode, simultaneously. No target can satisfy an entry with
+`action_selection_mode` or `size_semantics` unset. An empty list adds no
+requirements. The list must be empty for Action Profiles (i.e. when
+`with_selector` is false).
+
+PSA programs may set this field with one `@group_mode_resource_guarantee`
+annotation per mode on an action selector. The annotation keys are
+`action_selection_mode`, `size_semantics`, `max_member_weight` (only with
+`sum_of_members`), and `member_usage_multiplier`. For example, action selectors
+with the following annotations must support both standard hash groups that use
+at most 4 resources per member (with a max member weight of 4095) and weighted
+packet spraying groups:
+
+[source,p4]
+----
+@group_mode_resource_guarantee(action_selection_mode = HASH,
+                               size_semantics = sum_of_members,
+                               max_member_weight = 4095,
+                               member_usage_multiplier = 4)
+@group_mode_resource_guarantee(action_selection_mode = RANDOM,
+                               size_semantics = sum_of_weights,
+                               member_usage_multiplier = 1)
+action_selector(HashAlgorithm.identity, 1024, 16) wcmp_group_selector;
+----
+
+This produces the following P4Info fragment:
+
+[source,protobuf]
+----
+action_profiles {
+  preamble { ... name: "wcmp_group_selector" ... }
+  with_selector: true
+  size: 1024
+  supported_group_modes {
+    action_selection_mode: HASH
+    sum_of_members { max_member_weight: 4095 }
+    member_usage_multiplier: 4
+  }
+  supported_group_modes {
+    action_selection_mode: RANDOM
+    sum_of_weights {}
+    member_usage_multiplier: 1
+  }
+}
+----
+
 ==== `Counter` & `DirectCounter`
 
 `Counter` and `DirectCounter` messages are used to specify all possible
@@ -7051,6 +7115,7 @@ the purpose of adding features for the P4Runtime API.
 | `@max_group_size`          | See <<#sec-p4info-action-profile>>, <<#sec-action-profile-group-programming>>
 | `@selector_size_semantics` | See <<#sec-p4info-action-profile>>
 | `@max_member_weight`       | See <<#sec-p4info-action-profile>>
+| `@group_mode_resource_guarantee` | See <<#sec-p4info-action-profile>>
 | `@two_rate_three_color`    | See <<#sec-meter-directmeter>>
 | `@single_rate_three_color` | See <<#sec-meter-directmeter>>
 | `@single_rate_two_color`   | See <<#sec-meter-directmeter>>
