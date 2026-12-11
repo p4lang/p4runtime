@@ -24,6 +24,7 @@ RUN   apt-get install -y libreoffice && \
       gem install concurrent-ruby && \
       gem install haml tilt && \
       gem install asciidoctor-mathematical && \
+      gem install latex-decode --version 0.4.2 && \
       gem install asciidoctor-bibtex &&\
       git clone https://github.com/rouge-ruby/rouge &&\
       cd rouge && \
