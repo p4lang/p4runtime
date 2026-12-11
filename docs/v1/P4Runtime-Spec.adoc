@@ -1560,8 +1560,8 @@ Profiles, this value must be unset.
   be unset (i.e. false).
 
 * `supported_group_modes`, a list of group modes that the target must support
-  for this Action Selector, and how each group using that mode may consume
-  resources in the worst case. It corresponds to the per-group options in
+  for this Action Selector, and the maximum resources that the target may use
+  for each group in that mode. It corresponds to the per-group options in
   `ActionProfileActionSet` (see <<#sec-action-profile-group-programming>>) that
   must be supported by this Action Selector. Each entry contains:
     ** `action_selection_mode`: `HASH` or `RANDOM` (see
@@ -1576,10 +1576,11 @@ Profiles, this value must be unset.
       allowing any target using at most 10 resources per member to accept the
       P4Info. Must be at least 1, or unset (i.e. 0), which is treated as 1.
 
-The target must support all listed modes, though each group uses only one. No
-target can satisfy an entry with `action_selection_mode` or `size_semantics`
-unset. An empty list adds no requirements. The list must be empty for Action
-Profiles (i.e. when `with_selector` is false).
+The target must be able to support, within the same action selector, a mix of
+some groups with each mode, simultaneously. No target can satisfy an entry with
+`action_selection_mode` or `size_semantics` unset. An empty list adds no
+requirements. The list must be empty for Action Profiles (i.e. when
+`with_selector` is false).
 
 PSA programs may set this field with one `@group_mode_resource_guarantee`
 annotation per mode on an action selector. The annotation keys are

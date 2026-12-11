@@ -1749,8 +1749,9 @@ type ActionProfile struct {
 	// Added in v1.5.0.
 	WeightsDisallowed bool `protobuf:"varint,8,opt,name=weights_disallowed,json=weightsDisallowed,proto3" json:"weights_disallowed,omitempty"`
 	// Group modes the target must support. The target must support all listed
-	// modes, though each group uses only one. Must be empty if `with_selector`
-	// is false.
+	// modes simultaneously: a single action selector may contain a mix of groups
+	// using any of the listed modes, though each group uses only one. Must be
+	// empty if `with_selector` is false.
 	// Added in v1.7.0.
 	SupportedGroupModes []*ActionProfile_GroupModeResourceGuarantee `protobuf:"bytes,9,rep,name=supported_group_modes,json=supportedGroupModes,proto3" json:"supported_group_modes,omitempty"`
 }
@@ -2766,8 +2767,8 @@ func (x *ActionProfile_SumOfMembers) GetMaxMemberWeight() int32 {
 	return 0
 }
 
-// A group mode that the target must support, and how each group using that
-// mode may consume resources in the worst case. Set via the
+// A group mode that the target must support, and the maximum resources that
+// the target may use for each group in that mode. Set via the
 // `@group_mode_resource_guarantee` annotation on `action_selector`:
 //
 //	@group_mode_resource_guarantee(
@@ -2876,10 +2877,14 @@ type isActionProfile_GroupModeResourceGuarantee_SizeSemantics interface {
 }
 
 type ActionProfile_GroupModeResourceGuarantee_SumOfWeights struct {
+	// Group size is the sum of the group's weights.
+	// Added in v1.4.0.
 	SumOfWeights *ActionProfile_SumOfWeights `protobuf:"bytes,2,opt,name=sum_of_weights,json=sumOfWeights,proto3,oneof"`
 }
 
 type ActionProfile_GroupModeResourceGuarantee_SumOfMembers struct {
+	// Group size is the number of the group's members.
+	// Added in v1.4.0.
 	// Allows a `max_member_weight` field to be specified in the
 	// `@group_mode_resource_guarantee` annotation. The target must support
 	// member weights up to this value. If unset (i.e. 0), there is no

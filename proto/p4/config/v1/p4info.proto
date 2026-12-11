@@ -347,8 +347,8 @@ message ActionProfile {
   // Added in v1.5.0.
   bool weights_disallowed = 8;
 
-  // A group mode that the target must support, and how each group using that
-  // mode may consume resources in the worst case. Set via the
+  // A group mode that the target must support, and the maximum resources that
+  // the target may use for each group in that mode. Set via the
   // `@group_mode_resource_guarantee` annotation on `action_selector`:
   //
   //   @group_mode_resource_guarantee(
@@ -381,7 +381,11 @@ message ActionProfile {
     // `@group_mode_resource_guarantee` annotation. Required: no target can
     // satisfy an unset value.
     oneof size_semantics {
+      // Group size is the sum of the group's weights.
+      // Added in v1.4.0.
       SumOfWeights sum_of_weights = 2;
+      // Group size is the number of the group's members.
+      // Added in v1.4.0.
       // Allows a `max_member_weight` field to be specified in the
       // `@group_mode_resource_guarantee` annotation. The target must support
       // member weights up to this value. If unset (i.e. 0), there is no
@@ -398,8 +402,9 @@ message ActionProfile {
   }
 
   // Group modes the target must support. The target must support all listed
-  // modes, though each group uses only one. Must be empty if `with_selector`
-  // is false.
+  // modes simultaneously: a single action selector may contain a mix of groups
+  // using any of the listed modes, though each group uses only one. Must be
+  // empty if `with_selector` is false.
   // Added in v1.7.0.
   repeated GroupModeResourceGuarantee supported_group_modes = 9;
 }
