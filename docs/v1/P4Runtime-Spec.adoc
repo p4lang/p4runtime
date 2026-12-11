@@ -1569,10 +1569,6 @@ Profiles, this value must be unset.
       Required.
     ** `size_semantics`: `sum_of_weights` or `sum_of_members`, with the same
       meaning as `selector_size_semantics` above. Required.
-    ** `max_member_weight` (inside `sum_of_members`): only allowed (and
-      relevant) if `sum_of_members` is used above. The target must support
-      member weights up to this value. If unset (i.e. 0), there is no
-      requirement on member weight.
     ** `member_usage_multiplier`: maximum resources that the target may use per
       member (`sum_of_members`) or per unit of weight (`sum_of_weights`),
       counted against `size`. For example, a controller that considers it worth
