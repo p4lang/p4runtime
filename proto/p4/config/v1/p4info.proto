@@ -330,7 +330,8 @@ message ActionProfile {
     int32 max_member_weight = 1;
   }
 
-  // specifies the semantics of `size` and `max_group_size` above.
+  // Specifies the default semantics of `size` and `max_group_size` used by
+  // groups in this action profile.
   oneof selector_size_semantics {
     // group size is the sum of the group's weights.
     // Added in v1.4.0.
@@ -345,6 +346,67 @@ message ActionProfile {
   // must be absent. Unset (false) in action profiles without selectors.
   // Added in v1.5.0.
   bool weights_disallowed = 8;
+
+  // A group mode that the target must support, and the maximum resources that
+  // the target may use for each group in that mode. Set via the
+  // `@group_mode_resource_guarantee` annotation on `action_selector`:
+  //
+  //   @group_mode_resource_guarantee(
+  //     action_selection_mode = <HASH | RANDOM>,
+  //     size_semantics = <sum_of_members | sum_of_weights>,
+  //     max_member_weight = <integer>,      // Only with sum_of_members.
+  //     member_usage_multiplier = <integer>)
+  //
+  // Added in v1.7.0.
+  message GroupModeResourceGuarantee {
+    // Corresponds to supporting the
+    // `p4.v1.ActionProfileActionSet.ActionSelectionMode` values of the same
+    // name.
+    enum ActionSelectionMode {
+      // Invalid. No target can satisfy an unspecified mode.
+      UNSPECIFIED_SELECTION_MODE = 0;
+      // Hash-based selection.
+      HASH = 1;
+      // Weighted random selection.
+      RANDOM = 2;
+    }
+    // Specified through the `action_selection_mode` field in the
+    // `@group_mode_resource_guarantee` annotation. Required.
+    ActionSelectionMode action_selection_mode = 1;
+
+    // How groups in this mode count against `size` and `max_group_size`.
+    // Corresponds to supporting the
+    // `p4.v1.ActionProfileActionSet.SizeSemantics` values of the same name.
+    // Specified through the `size_semantics` field in the
+    // `@group_mode_resource_guarantee` annotation. Required: no target can
+    // satisfy an unset value.
+    oneof size_semantics {
+      // Group size is the sum of the group's weights.
+      // Added in v1.4.0.
+      SumOfWeights sum_of_weights = 2;
+      // Group size is the number of the group's members.
+      // Added in v1.4.0.
+      // Allows a `max_member_weight` field to be specified in the
+      // `@group_mode_resource_guarantee` annotation. The target must support
+      // member weights up to this value. If unset (i.e. 0), there is no
+      // requirement on member weight.
+      SumOfMembers sum_of_members = 3;
+    }
+
+    // Maximum resources that the target may use per member (`sum_of_members`)
+    // or per unit of weight (`sum_of_weights`), counted against `size`.
+    // Specified through the `member_usage_multiplier` field in the
+    // `@group_mode_resource_guarantee` annotation. Default (i.e. 0) is treated
+    // as 1.
+    int32 member_usage_multiplier = 4;
+  }
+
+  // Group modes the target must support. The target must support all listed
+  // modes simultaneously: a single action selector may contain a mix of groups
+  // using any of the listed modes, though each group uses only one. Must be
+  // empty if `with_selector` is false.
+  // Added in v1.7.0.
+  repeated GroupModeResourceGuarantee supported_group_modes = 9;
 }
 
 message CounterSpec {
