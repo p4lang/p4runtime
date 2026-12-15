@@ -26,6 +26,17 @@ jobs:
       run: |
         ./tools/asciidoclint.py docs/v1/P4Runtime-Spec.adoc
 
+  spec-proto-check:
+    runs-on: [ubuntu-latest]
+    steps:
+    - uses: actions/checkout@v6
+    - name: Run checker unit tests
+      run: |
+        python3 tools/test_check_spec_protos.py -v
+    - name: Check spec protobuf snippets
+      run: |
+        ./tools/check_spec_protos.py docs/v1/P4Runtime-Spec.adoc proto
+
   build-spec:
     runs-on: [ubuntu-latest]
     steps:
