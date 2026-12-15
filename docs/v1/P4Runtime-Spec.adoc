@@ -901,12 +901,12 @@ P4Info supports this.
 The annotations described up to this point, e.g. `@brief()`, have all been
 unstructured annotations, or simply annotations. These are represented in P4Info
 as `repeated string annotations` fields in the various `messages`. Similarly,
-structured annotations are represented in `repeated StructuredAnnotation
-structured_annotations` fields which are siblings to the unstructured
-`annotations`. The `structured_annotations` contain parsed representations of
-the original annotation source. This parsing includes expression-evaluation, so
-the resulting P4Info may contain a simplified replica of the original structured
-annotations.
+structured annotations are represented in the
+`repeated StructuredAnnotation structured_annotations` field, a sibling of the
+unstructured `annotations`. The `structured_annotations` contain parsed
+representations of the original annotation source. This parsing includes
+expression-evaluation, so the resulting P4Info may contain a simplified replica
+of the original structured annotations.
 
 The structured annotation messages are defined in p4types.proto.
 [source,protobuf]
@@ -3695,8 +3695,8 @@ resource appropriately.
         *** if **unset**: The initial value for all 3 counter entries is the
           default (0).
         *** if **set**: The initial value for all 3 counter entries is the
-	  default (0). Sub-field, if any, can only have zero (0) as its value.
-	  `INVALID_ARGUMENT` error is returned for any non-zero sub-field value.
+          default (0). Sub-field, if any, can only have zero (0) as its value.
+          `INVALID_ARGUMENT` error is returned for any non-zero sub-field value.
     ** `WriteRequest (MODIFY)`
         *** if **unset**: All the 3 counter entries are unchanged.
         *** if **set**: All the 3 counters are reset to 0. Sub-field, if any,
@@ -5703,7 +5703,7 @@ Since `ReadRequest`s do not mutate any state on the switch, they do not
 require an `election_id`, and they do not require the presence of an open
 `StreamChannel` between the server and client.
 
-The `Read `response consists of a sequence of messages (a gRPC `stream`) with
+The `ReadResponse` consists of a sequence of messages (a gRPC `stream`) with
 each message defined as:
 
 [source,protobuf]
@@ -6119,10 +6119,11 @@ controller first opens a bidirectional stream channel to the server via
 controller populates the `MasterArbitrationUpdate` field in this message using
 its `role` and `election_id` and the `device_id` of the device, as explained in
 detail in the xref:sec-client-arbitration-and-controller-replication[Client
-Arbitration and Controller Replication] section. For any given `(device_id,
-role)`, the P4Runtime server keeps track of the highest `election_id` that it
-has ever received. If a controller's `election_id` is equal to the highest
-`election_id` that the server has ever received, that controller is the primary.
+Arbitration and Controller Replication] section. For any given
+`(device_id, role)`, the P4Runtime server keeps track of the highest
+`election_id` that it has ever received. If a controller's `election_id` is
+equal to the highest `election_id` that the server has ever received, that
+controller is the primary.
 All other controllers are backups. Note that it is possible that all controllers
 are backups, and that there is no primary. There can be at most one primary,
 because for any given `(device_id, role)`, each connected controller has a
@@ -6183,11 +6184,8 @@ controller can choose to be a standby controller, in order to avoid primary
 "flapping" (if a standby controller connects to the switch shortly before the
 actual primary controller, therefore becoming primary temporarily).
 
-Note that
-```
-election_id : { high: 0 low: 0 }
-```
-is different from an unset `election_id`, see
+Note that `election_id : { high: 0 low: 0 }` is different from an unset
+`election_id`, see
 xref:sec-default-valued-fields[the section on default-valued fields].
 
 
@@ -6401,7 +6399,7 @@ The `p4runtime_api_version` field must be set to the full semantic version
 string cite:[SemVer] corresponding to the version of the P4Runtime API
 implemented by the server, e.g. "1.1.0-rc.1". This is a server-wide capability.
 
-The ` experimental` field is intended to allow parties to experiment with
+The `experimental` field is intended to allow parties to experiment with
 features before proposing them for standardization. This field may contain
 server-wide and/or device-specific capabilities. NOTE: This field will be
 deprecated after `p4runtime.proto` is migrated from `proto3` to proto
@@ -6884,8 +6882,8 @@ properties, but we may include on in future versions of the API.
 * P4Info does not include information about which of a table's actions execute
   which direct resource(s).
 
-* The default action for indirect tables is restricted to a `const
-  NoAction` known at compile-time.
+* The default action for indirect tables is restricted to a
+  `const NoAction` known at compile-time.
 
 * There is no mechanism for changing the value of the `psa_empty_group_action`
   table property at runtime.
