@@ -121,6 +121,10 @@ class Context:
         """Called after visiting a line."""
         pass
 
+    def finalize(self, filename, lineno):
+        """Called after visiting the last line of the file."""
+        pass
+
 
 class ContextSkipBlocks(Context):
     """A context used to only visit Asciidoc code outside of blocks."""
@@ -183,6 +187,34 @@ class ContextSkipBlocks(Context):
             return False
         return True
 
+    def finalize(self, filename, lineno):
+        if self.in_listing:
+            raise AsciidocFmtError(filename, lineno, "Listing block is never closed")
+        if self.in_table:
+            raise AsciidocFmtError(filename, lineno, "Table is never closed")
+        if self.blocks_stack:
+            raise AsciidocFmtError(filename, lineno, "Block is never closed")
+
+
+class ContextSkipVerbatim(Context):
+    """A context used to only visit Asciidoc code outside of verbatim blocks (listing, literal
+    and passthrough), where markup such as cross references is not interpreted."""
+
+    def __init__(self):
+        self.p_delim = re.compile(r'^(?P<char>[-.+]{4,})\s*$')
+        self.delim_char = None
+
+    def enter(self, line, filename, lineno):
+        m = self.p_delim.match(line)
+        if m:
+            char = m.group("char")[0]
+            if self.delim_char is None:
+                self.delim_char = char
+            elif self.delim_char == char:
+                self.delim_char = None
+            return False
+        return self.delim_char is None
+
 
 # TODO: would "skip metadata" be more generic?
 class ContextAfterTitle(Context):
@@ -228,17 +260,22 @@ class ContextCompose(Context):
         for c in self.contexts:
             c.exit(line, filename, lineno)
 
+    def finalize(self, filename, lineno):
+        for c in self.contexts:
+            c.finalize(filename, lineno)
+
 
 def foreach_line(path, context, fn):
     """Iterate over every line in the file. For each line, call fn iff the enter method of the
     provided context returns True."""
     lineno = 1
-    with open(path, 'r') as f:
+    with open(path, 'r', encoding='utf-8') as f:
         for line in f:
             if context.enter(line, path, lineno):
                 fn(line, lineno)
             lineno += 1
             context.exit(line, path, lineno)
+    context.finalize(path, lineno)
 
 
 def check_line_wraps(path):
@@ -276,10 +313,78 @@ def check_keywords(path):
     foreach_line(path, ContextCompose(ContextAfterTitle(), ContextSkipBlocks()), check)
 
 
+def check_xrefs(path):
+    p_anchor_attr = re.compile(r'^\[#(?P<id>[^.,\]]+)')
+    p_anchor_inline = re.compile(r'\[\[(?P<id>[^,\]]+)(?:,[^\]]*)?\]\]')
+    p_anchor_macro = re.compile(r'anchor:(?P<id>[^\[\s]+)\[')
+    p_ref = re.compile(r'<<(?P<target>[^>,]+)(?:,[^>]*)?>>')
+    p_xref = re.compile(r'xref:(?P<target>[^\[\s]+)\[')
+
+    anchors = {}
+
+    def collect(line, lineno):
+        for p in (p_anchor_attr, p_anchor_inline, p_anchor_macro):
+            for m in p.finditer(line):
+                anchor_id = m.group('id')
+                if anchor_id in anchors:
+                    lint_state.error(path, lineno, line,
+                                     "anchor '{}' is already defined at line {}".format(
+                                         anchor_id, anchors[anchor_id]))
+                else:
+                    anchors[anchor_id] = lineno
+
+    # anchors may be defined after the references that use them, hence the two passes
+    foreach_line(path, ContextSkipVerbatim(), collect)
+
+    def check(line, lineno):
+        targets = [m.group('target') for m in p_ref.finditer(line)]
+        targets += [m.group('target') for m in p_xref.finditer(line)]
+        for target in targets:
+            if target.startswith('#'):
+                target = target[1:]
+            if re.search(r'\s', target) or '.adoc' in target or '://' in target:
+                continue  # natural xref, inter-document xref or URL
+            if target not in anchors:
+                lint_state.error(path, lineno, line,
+                                 "reference to undefined anchor '{}'".format(target))
+
+    foreach_line(path, ContextSkipVerbatim(), check)
+
+
+def check_inline_code(path):
+    p_span = re.compile(r'`(?P<content>[^`]*)`')
+
+    def check(line, lineno):
+        # an escaped backtick is not a span delimiter, mask it before counting
+        line = re.sub(r'\\`', '\x00', line)
+        if line.count('`') % 2 != 0:
+            lint_state.error(path, lineno, line,
+                             "unbalanced backticks, code span is not closed on the same line")
+            return
+        for m in p_span.finditer(line):
+            content = m.group('content')
+            if content and content != content.strip():
+                lint_state.error(path, lineno, line,
+                                 "code span should not have leading or trailing spaces")
+
+    foreach_line(path, ContextSkipVerbatim(), check)
+
+
+def check_tabs(path):
+    def check(line, lineno):
+        if '\t' in line:
+            lint_state.error(path, lineno, line, "tab character, use spaces")
+
+    foreach_line(path, ContextSkipVerbatim(), check)
+
+
 def process_one(path):
     check_line_wraps(path)
     check_trailing_whitespace(path)
     check_keywords(path)
+    check_xrefs(path)
+    check_inline_code(path)
+    check_tabs(path)
 
 
 def main():

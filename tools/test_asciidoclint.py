@@ -139,6 +139,131 @@ class TrailingWhitespaceTest(unittest.TestCase):
         self.assertEqual(errors, 0)
 
 
+class BlockDelimiterTest(unittest.TestCase):
+
+    def test_unclosed_listing_block_is_flagged(self):
+        with self.assertRaises(asciidoclint.AsciidocFmtError):
+            run_lint("----\nunclosed\n")
+
+    def test_unclosed_table_is_flagged(self):
+        with self.assertRaises(asciidoclint.AsciidocFmtError):
+            run_lint("|===\n| cell\n")
+
+    def test_unclosed_named_block_is_flagged(self):
+        with self.assertRaises(asciidoclint.AsciidocFmtError):
+            run_lint("~~~~ Begin Note\ncontent\n")
+
+    def test_closed_named_block_is_accepted(self):
+        body = "~~~~ Begin Note\ncontent\n~~~~ End Note\n"
+        _, errors = run_lint(body)
+        self.assertEqual(errors, 0)
+
+
+class XrefTest(unittest.TestCase):
+
+    def test_known_angle_bracket_target_is_accepted(self):
+        body = "[#my-anchor]\nSome text.\n\nSee <<my-anchor>>.\n"
+        _, errors = run_lint(body)
+        self.assertEqual(errors, 0)
+
+    def test_unknown_angle_bracket_target_is_flagged(self):
+        _, errors = run_lint("See <<no-such-anchor>>.\n")
+        self.assertEqual(errors, 1)
+
+    def test_hash_prefixed_target_is_accepted(self):
+        body = "[#my-anchor]\nSome text.\n\nSee <<#my-anchor>>.\n"
+        _, errors = run_lint(body)
+        self.assertEqual(errors, 0)
+
+    def test_unknown_xref_macro_target_is_flagged(self):
+        _, errors = run_lint("See xref:no-such-anchor[here].\n")
+        self.assertEqual(errors, 1)
+
+    def test_forward_reference_is_accepted(self):
+        body = "See <<later-anchor>>.\n\n[#later-anchor]\nSome text.\n"
+        _, errors = run_lint(body)
+        self.assertEqual(errors, 0)
+
+    def test_inter_document_xref_is_ignored(self):
+        _, errors = run_lint("See xref:other.adoc#some-anchor[there].\n")
+        self.assertEqual(errors, 0)
+
+    def test_duplicate_anchor_is_flagged(self):
+        body = "[#dup-anchor]\nOne.\n\n[#dup-anchor]\nTwo.\n"
+        _, errors = run_lint(body)
+        self.assertEqual(errors, 1)
+
+    def test_inline_anchor_with_reftext_is_accepted(self):
+        body = "[[my-anchor,Some reftext]]\nText.\n\nSee <<my-anchor>>.\n"
+        _, errors = run_lint(body)
+        self.assertEqual(errors, 0)
+
+    def test_anchor_macro_is_accepted(self):
+        body = "anchor:my-anchor[]Text.\n\nSee <<my-anchor>>.\n"
+        _, errors = run_lint(body)
+        self.assertEqual(errors, 0)
+
+    def test_anchor_inside_listing_block_is_not_registered(self):
+        body = "----\n[#hidden-anchor]\n----\n\nSee <<hidden-anchor>>.\n"
+        _, errors = run_lint(body)
+        self.assertEqual(errors, 1)
+
+    def test_reference_inside_listing_block_is_ignored(self):
+        body = "----\nSee <<nothing>>.\n----\n"
+        _, errors = run_lint(body)
+        self.assertEqual(errors, 0)
+
+    def test_reference_in_table_is_checked(self):
+        body = "|===\n| See <<nothing>>\n|===\n"
+        _, errors = run_lint(body)
+        self.assertEqual(errors, 1)
+
+
+class InlineCodeSpanTest(unittest.TestCase):
+
+    def test_balanced_backticks_are_accepted(self):
+        _, errors = run_lint("Some `code` here.\n")
+        self.assertEqual(errors, 0)
+
+    def test_unbalanced_backticks_are_flagged(self):
+        _, errors = run_lint("Some `code here.\n")
+        self.assertEqual(errors, 1)
+
+    def test_code_span_split_across_lines_is_flagged(self):
+        body = "Some `repeated StructuredAnnotation\nstructured_annotations` here.\n"
+        _, errors = run_lint(body)
+        self.assertEqual(errors, 2)
+
+    def test_escaped_backtick_is_not_counted(self):
+        _, errors = run_lint("A literal \\` character.\n")
+        self.assertEqual(errors, 0)
+
+    def test_code_span_with_trailing_space_is_flagged(self):
+        _, errors = run_lint("The `Read `response message.\n")
+        self.assertEqual(errors, 1)
+
+    def test_code_span_with_leading_space_is_flagged(self):
+        _, errors = run_lint("The ` experimental` field.\n")
+        self.assertEqual(errors, 1)
+
+    def test_backticks_inside_listing_block_are_ignored(self):
+        body = "----\n```\n----\n"
+        _, errors = run_lint(body)
+        self.assertEqual(errors, 0)
+
+
+class TabTest(unittest.TestCase):
+
+    def test_tab_in_prose_is_flagged(self):
+        _, errors = run_lint("hello\tworld\n")
+        self.assertEqual(errors, 1)
+
+    def test_tab_in_listing_block_is_ignored(self):
+        body = "----\n\tindented code\n----\n"
+        _, errors = run_lint(body)
+        self.assertEqual(errors, 0)
+
+
 class ShortLineTest(unittest.TestCase):
 
     def test_short_line_is_not_flagged(self):
