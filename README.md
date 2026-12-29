@@ -223,6 +223,17 @@ is owned by the owner of the input file. The generated code requires a support
 library, which remains covered by the Protobuf license. See the
 [generated-code note in the Protobuf license](https://github.com/protocolbuffers/protobuf/blob/bba7557873312c873d3d32026a6d7dfef6249d43/LICENSE#L29-L32).
 
+### Finding the binding generator versions
+
+When investigating changes in generated bindings, check the generator inputs as
+well as the generated files. The Go files under [go/](go/) contain generator
+version comments, including the protoc version. The versions used by the
+Docker-based generation process are defined in [codegen/Dockerfile](codegen/Dockerfile).
+Existing Python-generated files under [py/](py/) do not record the exact
+Python plugin version. For Rust bindings, see [rust/build.rs](rust/build.rs)
+and [rust/Cargo.lock](rust/Cargo.lock) for the build configuration and resolved
+dependency versions.
+
 ## Use generated P4Runtime library
 
 ### Go
