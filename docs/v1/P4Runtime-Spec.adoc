@@ -978,7 +978,7 @@ table t {
 
 The generated P4Info will contain the following.
 
-[source,protobuf]
+[source,text]
 ----
 structured_annotations {
   name: "Empty"
@@ -999,7 +999,7 @@ table t {
 
 The generated P4Info will contain:
 
-[source,protobuf]
+[source,text]
 [%unbreakable]
 ----
 structured_annotations {
@@ -1036,7 +1036,7 @@ table t {
 
 The generated P4Info will contain:
 
-[source,protobuf]
+[source,text]
 ----
 structured_annotations {
   name: "MixedKV"
@@ -1604,7 +1604,7 @@ action_selector(HashAlgorithm.identity, 1024, 16) wcmp_group_selector;
 
 This produces the following P4Info fragment:
 
-[source,protobuf]
+[source,text]
 ----
 action_profiles {
   preamble { ... name: "wcmp_group_selector" ... }
@@ -1804,7 +1804,7 @@ header PacketIn_t {
                           original packet */
 }
 ----
-[source,protobuf]
+[source,text]
 [%unbreakable]
 ----
 controller_packet_metadata {
@@ -1893,7 +1893,7 @@ be inserted into the Value Set by the control plane, must be one of `bit<W>`,
 select (hdr.f8) { /* ... */ }
 ----
 
-[source,protobuf]
+[source,text]
 ----
 value_sets {
   preamble {
@@ -1949,7 +1949,7 @@ struct match_t {
 @id(1) value_set<match_t>(4) pvs;
 select ({ hdr.f8, hdr.f16, hdr.f32 }) { /* ... */ }
 ----
-[source,protobuf]
+[source,text]
 ----
 value_sets {
   preamble {
@@ -2188,7 +2188,7 @@ entry.mutable_index();
 
     * Here is the corresponding Protobuf message in text format:
 
-[source,protobuf]
+[source,text]
 ----
 counter_id: "id_value"
 index {}
@@ -2213,7 +2213,7 @@ entry.set_counter_id(<id>);
 
     * Here is the corresponding Protobuf message in text format:
 
-[source,protobuf]
+[source,text]
 ----
 counter_id: "id_value"
 ----
@@ -2711,7 +2711,7 @@ Register<ip_t, bit<32> >(128) register_ip;
 
 Here's the corresponding entry in the P4Info message:
 
-[source,protobuf]
+[source,text]
 ----
 registers {
   preamble {
@@ -2774,7 +2774,7 @@ type_info {
 
 Here's a `p4.WriteRequest` to set the value of `register_ip[12]`:
 
-[source,protobuf]
+[source,text]
 ----
 update {
   type: INSERT
@@ -2896,7 +2896,7 @@ type bit<9> PortId_32_t;
 In this case, the P4Info message would include the following `P4TypeInfo`
 messages:
 
-[source,protobuf]
+[source,text]
 [%unbreakable]
 ----
 type_info {
@@ -2998,7 +2998,7 @@ table t {
 
 This table would have the following representation in the generated P4Info
 message:
-[source,protobuf]
+[source,text]
 ----
 tables {
   preamble {
@@ -3179,7 +3179,7 @@ In this P4Runtime request, the client omits the table's `TERNARY` field
 from the repeated `match` field to indicate a "don't care" match. As shown
 below, the `match` specifies only the `EXACT` field given by `field_id: 2`.
 
-[source,protobuf]
+[source,text]
 ----
 device_id: 3
 entities {
@@ -3509,7 +3509,7 @@ fields may be used to select and filter results:
 For example, in order to read all entries from all tables from device 3, the
 client can use the following `ReadRequest` message.
 
-[source,protobuf]
+[source,text]
 ----
 device_id: 3
 entities {
@@ -3526,7 +3526,7 @@ In order to read all entries with priority 11 from a specific table (with id
 0x0212ab34) from device 3, the client can use the following `ReadRequest`
 message:
 
-[source,protobuf]
+[source,text]
 ----
 device_id: 3
 entities {
@@ -3566,7 +3566,7 @@ table t {
 
 The following `WriteRequest` message can be used to add 2 entries:
 
-[source,protobuf]
+[source,text]
 ----
 device_id: 3
 entities {
@@ -3592,7 +3592,7 @@ The first entry is a "don't care" entry, while the second one matches all
 
 The following `ReadRequest` message will return *all* entries in the table, not
 just the "don't care" entry.
-[source,protobuf]
+[source,text]
 ----
 device_id: 3
 entities {
@@ -4147,7 +4147,7 @@ For example, consider the action selector table defined
 xref:sec-action-profile-member-and-group[role]. This table could be programmed
 with the following one shot update:
 
-[source,protobuf]
+[source,text]
 ----
 table_entry {
   table_id: 0x0212ab34
@@ -4232,7 +4232,7 @@ exact `action` specification in one `ActionProfileActionSet` message. For
 `sum_of_members`, this allows clients to specify weights greater than the
 `max_member_weight` set. E.g. modifying the example above, we can weight
 nexthop 1 to be 2x100 (if `max_member_weight` is 100) as follows:
-[source,protobuf]
+[source,text]
 ----
 table_entry {
   table_id: 0x0212ab34
@@ -4263,7 +4263,7 @@ For `sum_of_weights`, this is still allowed, but discouraged since it offers
 no additional expressive power over combining the weights into a single member.
 For example, if the example above was using `sum_of_weights` mode, it could be
 rewritten without using any additional resources as:
-[source,protobuf]
+[source,text]
 ----
 table_entry {
   table_id: 0x0212ab34
@@ -4750,7 +4750,7 @@ control arp_multicast(inout H hdr, inout M smeta) {
 At runtime, the client writes the following update in the target (shown in
 Protobuf text format).
 
-[source,protobuf]
+[source,text]
 ----
 type: INSERT
 entity {
@@ -4905,7 +4905,7 @@ control clone_low_ttl(inout H hdr, inout M smeta) {
 At runtime, the client writes the following update in the target (shown in
 Protobuf text format).
 
-[source,protobuf]
+[source,text]
 ----
 type: INSERT
 entity {
@@ -5013,7 +5013,7 @@ state parse_l2 {
 
 The corresponding entry in the P4Info for this Value Set is:
 
-[source,protobuf]
+[source,text]
 ----
 value_sets {
   preamble {
@@ -5032,7 +5032,7 @@ value_sets {
 At runtime, the client writes the following update in the target (shown in
 Protobuf text format).
 
-[source,protobuf]
+[source,text]
 ----
 type: MODIFY
 entity {
@@ -5647,7 +5647,7 @@ will populate `grpc::Status` as follows:
    updates. If some of the updates were successful, the corresponding
    `p4.Error` should set the code to `OK` and omit other fields.
 
-[source,protobuf]
+[source,text]
 ----
 Example of a grpc::Status returned for a Write RPC with a batch of 3 updates.
 The first and third updates encountered an error, while the second update
@@ -5751,7 +5751,7 @@ For example, in a *request* of type `CounterEntry`:
 To read the entire forwarding state for a given device, the P4Runtime client can
 generate the following `ReadRequest`:
 
-[source,protobuf]
+[source,text]
 ----
 device_id: "DEVICE_ID"
 entities {
@@ -6337,7 +6337,7 @@ client immediately. See section <<#sec-arbitration-updates>>.
    `ControllerPacketMetadata` message for "packet_out", the server may send the
    following `StreamMessageResponse` back to the client:
 
-[source,protobuf]
+[source,text]
 ----
 error {
     canonical_code: 3  // INVALID_ARGUMENT
@@ -6362,7 +6362,7 @@ error {
    (Maximum Transmission Unit) for the egress link, the server may generate the
    following `StreamMessageResponse`:
 
-[source,protobuf]
+[source,text]
 ----
 error {
     canonical_code: 3  // INVALID_ARGUMENT
@@ -6664,7 +6664,7 @@ action a(PortId_t p) {
 This P4 Counter declaration will translate into the following entry in the
 P4Info messsage:
 
-[source,protobuf]
+[source,text]
 ----
 counters {
   preamble {
@@ -7144,7 +7144,7 @@ select ({ hdr.f8, hdr.f16, hdr.f32 }) { /* ... */ }
 This P4 Value Set declaration will translate into the following entry in the
 P4Info messsage:
 
-[source,protobuf]
+[source,text]
 ----
 value_sets {
   preamble {
@@ -7176,7 +7176,7 @@ value_sets {
 A P4Runtime client can set the membership for this Value Set with `WriteRequest`
 messages similar to this one:
 
-[source,protobuf]
+[source,text]
 ----
 type: MODIFY
 entity {
